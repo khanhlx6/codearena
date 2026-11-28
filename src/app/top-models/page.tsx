@@ -14,15 +14,23 @@ import Image from "next/image";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import UpRightArrow from "@/components/icons/up-right-arrow";
-import { AI_PROVIDERS, getModel } from "@/lib/ai/providers";
+import { getModel } from "@/lib/ai/providers";
 
 /** Link "Playground" tương ứng provider miễn phí của từng model. */
 function playgroundUrl(modelKey: string) {
   const model = getModel(modelKey);
-  const provider = model?.provider ?? "groq";
-  return provider === "gemini"
-    ? AI_PROVIDERS.gemini.keyPageUrl
-    : `https://console.groq.com/playground?model=${encodeURIComponent(model?.apiName ?? "")}`;
+  switch (model?.provider) {
+    case "gemini":
+      return "https://aistudio.google.com/prompts/new_chat";
+    case "mistral":
+      return "https://console.mistral.ai/chat";
+    case "openrouter":
+      return `https://openrouter.ai/${model.apiName.replace(":free", "")}`;
+    case "cloudflare":
+      return "https://playground.ai.cloudflare.com/";
+    default:
+      return `https://console.groq.com/playground?model=${encodeURIComponent(model?.apiName ?? "")}`;
+  }
 }
 
 export default async function Page() {

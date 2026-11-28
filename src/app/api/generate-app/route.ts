@@ -4,6 +4,7 @@ import {
   chatCompletionsUrl,
   getModel,
   isAiProvider,
+  isProviderConfigured,
   resolveModelApiName,
   type AiProvider,
 } from "@/lib/ai/providers";
@@ -59,10 +60,12 @@ async function readError(res: Response): Promise<string> {
 async function streamFromProvider({
   provider,
   modelName,
+  modelKey,
   prompt,
 }: {
   provider: AiProvider;
   modelName: string;
+  modelKey: string;
   prompt: string;
 }): Promise<Response> {
   const config = AI_PROVIDERS[provider];
@@ -70,7 +73,17 @@ async function streamFromProvider({
 
   if (pool.length === 0) {
     return jsonError(
-      `Chưa cấu hình ${config.envPrefix}. Lấy key MIỄN PHÍ tại ${config.keyPageUrl} rồi thêm vào Vercel → Settings → Environment Variables (có thể thêm nhiều key: ${config.envPrefix}1, ${config.envPrefix}2, ...), sau đó Redeploy.`,
+      `Chưa cấu hình ${config.envPrefix}. Lấy key MIỄN PHÍ tại ${config.keyPageUrl} rồi thêm vào Vercel → Settings → Environment Variables (có thể thêm nhiều key: ${config.envPrefix}1, ${config.envPrefix}2, ...), sau đó Redeploy.${config.note ? `\n\nLưu ý: ${config.note}` : ""}`,
+      503,
+    );
+  }
+
+  const missingProviderEnv = (config.requiredEnv ?? []).filter(
+    (key) => !process.env[key]?.trim(),
+  );
+  if (missingProviderEnv.length > 0) {
+    return jsonError(
+      `Thiếu ${missingProviderEnv.join(", ")} cho ${config.label}. ${config.note ?? ""}`.trim(),
       503,
     );
   }
@@ -119,9 +132,16 @@ async function streamFromProvider({
 
       // Lỗi 400 kiểu "model không tồn tại" thì đổi key cũng vô ích → báo luôn.
       if (
-        upstream.status === 400 &&
-        /model|not found|does not exist/i.test(detail)
+        (upstream.status === 400 || upstream.status === 404) &&
+        /model|not found|does not exist|no such/i.test(detail)
       ) {
+        lastError =
+          `${config.label}: model "${modelName}" không còn khả dụng. ` +
+          `Đặt env ${config.envPrefix.replace(/_API_KEY$/, "")}_MODEL_${modelKey
+            .toUpperCase()
+            .replace(/-/g, "_")} ` +
+          `thành tên model mới (xem danh sách model của ${config.label}) rồi Redeploy. ` +
+          `Chi tiết: ${detail}`;
         break;
       }
       if (!isRotatableFailure(upstream.status, detail)) break;
@@ -185,10 +205,24 @@ export async function POST(request: Request) {
     );
   }
 
+  // Model thuộc provider chưa có key (hoặc thiếu env phụ như account id) → báo
+  // rõ ràng thay vì để người dùng nhận lỗi khó hiểu.
+  const config = AI_PROVIDERS[provider];
+  const missingEnv = (config.requiredEnv ?? []).filter(
+    (key) => !process.env[key]?.trim(),
+  );
+  if (!isProviderConfigured(provider) || missingEnv.length > 0) {
+    return jsonError(
+      `${config.label} chưa được cấu hình. Thêm ${config.envPrefix} (lấy MIỄN PHÍ tại ${config.keyPageUrl}) vào Vercel → Settings → Environment Variables${config.requiredEnv?.length ? ` cùng ${config.requiredEnv.join(", ")}` : ""}, rồi Redeploy.${config.note ? ` ${config.note}` : ""}`,
+      503,
+    );
+  }
+
   try {
     return await streamFromProvider({
       provider,
       modelName,
+      modelKey: entry?.key ?? modelName,
       prompt: prompt.trim(),
     });
   } catch (error) {
