@@ -28,7 +28,8 @@ import {
 import { ChatCompletionStream } from "@/lib/chat-completion-stream";
 import { z } from "zod";
 import saveBattle from "./actions";
-import { models } from "./models";
+import { models, hasAnyProvider } from "./models";
+import { AI_PROVIDERS } from "@/lib/ai/providers";
 
 type App = {
   clientId: string;
@@ -309,10 +310,25 @@ export default function Home() {
             </div>
           )}
 
-          <p className="mx-auto mt-4 max-w-2xl text-center text-xs text-gray-500">
-            Models chạy trên API <strong>miễn phí</strong> của Groq và Google
-            Gemini — không cần thẻ tín dụng.
-          </p>
+          {hasAnyProvider ? (
+            <p className="mx-auto mt-4 max-w-2xl text-center text-xs text-gray-500">
+              Models chạy trên API <strong>miễn phí</strong> của Groq, Google
+              Gemini, Mistral, OpenRouter và Cloudflare — không cần thẻ tín
+              dụng.
+            </p>
+          ) : (
+            <div className="mx-auto mt-4 max-w-2xl border border-amber-300 bg-amber-50 p-4 text-left text-sm text-amber-900">
+              <p className="font-semibold">Chưa cấu hình API key miễn phí nào</p>
+              <p className="mt-1">
+                Thêm ít nhất một biến môi trường trên Vercel rồi Redeploy:
+                <code className="mx-1">GROQ_API_KEY</code>,
+                <code className="mx-1">GEMINI_API_KEY</code>,
+                <code className="mx-1">MISTRAL_API_KEY</code>,
+                <code className="mx-1">OPENROUTER_API_KEY</code> hoặc
+                <code className="mx-1">CLOUDFLARE_API_KEY</code>.
+              </p>
+            </div>
+          )}
         </fieldset>
       </form>
       <div>
@@ -385,7 +401,7 @@ function Result({
             <span className="text-gray-500">{placeholder}: </span>
             {app.model.shortLabel}
             <span className="ml-1 text-xs text-gray-400">
-              ({app.model.provider === "groq" ? "Groq" : "Gemini"})
+              ({AI_PROVIDERS[app.model.provider].label})
             </span>
           </p>
           <TabsList className="relative ml-auto h-auto bg-white p-0">
