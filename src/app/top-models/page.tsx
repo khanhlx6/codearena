@@ -14,6 +14,16 @@ import Image from "next/image";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import UpRightArrow from "@/components/icons/up-right-arrow";
+import { AI_PROVIDERS, getModel } from "@/lib/ai/providers";
+
+/** Link "Playground" tương ứng provider miễn phí của từng model. */
+function playgroundUrl(modelKey: string) {
+  const model = getModel(modelKey);
+  const provider = model?.provider ?? "groq";
+  return provider === "gemini"
+    ? AI_PROVIDERS.gemini.keyPageUrl
+    : `https://console.groq.com/playground?model=${encodeURIComponent(model?.apiName ?? "")}`;
+}
 
 export default async function Page() {
   const [{ totalUsers }] = await db
@@ -151,7 +161,7 @@ function ResultRow({
       <TableCell>
         <Button asChild className="mx-auto flex size-6 p-0">
           <Link
-            href={`https://api.together.xyz/playground/chat/${result.model}`}
+            href={playgroundUrl(result.model)}
             target="_blank"
           >
             <UpRightArrow className="size-2.5" />
@@ -214,7 +224,7 @@ function ResultCard({
           <div className="mt-4">
             <Button asChild className="h-auto w-full font-title">
               <Link
-                href={`https://api.together.xyz/playground/chat/${result.model}`}
+                href={playgroundUrl(result.model)}
                 target="_blank"
               >
                 Playground

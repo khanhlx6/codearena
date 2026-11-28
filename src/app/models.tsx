@@ -1,49 +1,30 @@
 import LlamaLogo from "@/public/models/llama.png";
 import QwenLogo from "@/public/models/qwen.png";
-import MoonshotLogo from "@/public/models/kimi-k2.png";
-import DeepSeekLogo from "@/public/models/deepseek.png";
+import GemmaLogo from "@/public/models/gemma.png";
+import { MODELS, type AiProvider, type ModelEntry } from "@/lib/ai/providers";
 
-export const models = [
-  {
-    label: "Kimi K2 Instruct",
-    shortLabel: "Kimi K2",
-    organization: "Moonshot",
-    logo: MoonshotLogo,
-    apiName: "moonshotai/Kimi-K2-Instruct-0905",
-  },
-  {
-    label: "DeepSeek V3",
-    shortLabel: "DeepSeek V3",
-    organization: "DeepSeek",
-    logo: DeepSeekLogo,
-    apiName: "deepseek-ai/DeepSeek-V3",
-  },
-  {
-    label: "Llama 3.3 70B Instruct Turbo",
-    shortLabel: "Llama 3.3 70B",
-    organization: "Meta",
-    logo: LlamaLogo,
-    apiName: "meta-llama/Llama-3.3-70B-Instruct-Turbo",
-  },
-  {
-    label: "Llama 3.1 405B Instruct Turbo",
-    shortLabel: "Llama 3.1 405B",
-    organization: "Meta",
-    logo: LlamaLogo,
-    apiName: "meta-llama/Meta-Llama-3.1-405B-Instruct-Turbo",
-  },
-  {
-    label: "Qwen 3 Coder 480B",
-    shortLabel: "Qwen 3 Coder",
-    organization: "Qwen",
-    logo: QwenLogo,
-    apiName: "Qwen/Qwen3-Coder-480B-A35B-Instruct-FP8",
-  },
-  {
-    label: "Qwen 2.5 72B Instruct Turbo",
-    shortLabel: "Qwen 2.5 72B",
-    organization: "Qwen",
-    logo: QwenLogo,
-    apiName: "Qwen/Qwen2.5-72B-Instruct-Turbo",
-  },
-];
+const LOGOS: Record<string, typeof LlamaLogo> = {
+  "llama.png": LlamaLogo,
+  "qwen.png": QwenLogo,
+  "gemma.png": GemmaLogo,
+};
+
+/**
+ * Model hiển thị trên UI — nguồn dữ liệu là `MODELS` trong
+ * src/lib/ai/providers.ts (nơi cũng cấu hình provider/baseUrl miễn phí).
+ *
+ * `apiName` giờ là **key ổn định** của model (vd "gpt-oss-120b"), route
+ * /api/generate-app tự map key → provider + tên model thật, nên đổi tên model
+ * phía provider không cần sửa UI.
+ */
+export type Model = Omit<ModelEntry, "logo"> & {
+  logo: typeof LlamaLogo;
+  provider: AiProvider;
+};
+
+export const models: Model[] = MODELS.map((model) => ({
+  ...model,
+  logo: LOGOS[model.logo] ?? QwenLogo,
+}));
+
+export { type AiProvider };
