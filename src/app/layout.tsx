@@ -98,13 +98,23 @@ export default function RootLayout({
         <footer className="mt-16 px-2 py-2 md:px-4 md:py-8">
           <div className="mx-auto flex w-full max-w-screen-2xl items-center justify-between">
             <p className="text-xs md:text-sm">
-              Powered by{" "}
+              Powered by free AI models on{" "}
               <a
-                href="https://dub.sh/together-ai"
+                href="https://console.groq.com"
                 target="_blank"
+                rel="noopener noreferrer"
                 className="font-medium underline underline-offset-4"
               >
-                Together.ai
+                Groq
+              </a>{" "}
+              &{" "}
+              <a
+                href="https://aistudio.google.com/apikey"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-medium underline underline-offset-4"
+              >
+                Google Gemini
               </a>
             </p>
             <div className="inline-flex items-center gap-2">

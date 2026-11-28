@@ -25,7 +25,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { ChatCompletionStream } from "together-ai/lib/ChatCompletionStream.mjs";
+import { ChatCompletionStream } from "@/lib/chat-completion-stream";
 import { z } from "zod";
 import saveBattle from "./actions";
 import { models } from "./models";
@@ -36,9 +36,10 @@ type App = {
   isLoading: boolean;
   code: string;
   trimmedCode: string;
-  status: "idle" | "generating" | "complete";
+  status: "idle" | "generating" | "complete" | "error";
   completionTokens?: number;
   totalTime?: number;
+  errorMessage?: string;
 };
 
 export default function Home() {
@@ -51,6 +52,7 @@ export default function Home() {
   const [appB, setAppB] = useState<App>();
   const [selectedTabA, setSelectedTabA] = useState("code");
   const [selectedTabB, setSelectedTabB] = useState("code");
+  const [errorMessage, setErrorMessage] = useState<string>();
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -65,6 +67,7 @@ export default function Home() {
     assert.ok(typeof prompt === "string");
 
     setStatus("generating");
+    setErrorMessage(undefined);
     setSubmittedPrompt(prompt);
 
     let modelA, modelB;
@@ -106,6 +109,7 @@ export default function Home() {
         body: JSON.stringify({
           prompt,
           model: modelA.apiName,
+          provider: modelA.provider,
         }),
       }),
       fetch("/api/generate-app", {
@@ -113,9 +117,23 @@ export default function Home() {
         body: JSON.stringify({
           prompt,
           model: modelB.apiName,
+          provider: modelB.provider,
         }),
       }),
     ]);
+
+    if (!resA.ok || !resB.ok) {
+      const failed = !resA.ok ? resA : resB;
+      const message = await failed.text().catch(() => "");
+      setErrorMessage(
+        message ||
+          `Provider trả lỗi ${failed.status}. Kiểm tra API key đã cấu hình trên Vercel.`,
+      );
+      setStatus("idle");
+      setAppA(undefined);
+      setAppB(undefined);
+      return;
+    }
 
     if (!resA.body || !resB.body) return;
 
@@ -281,6 +299,20 @@ export default function Home() {
               Code Battle
             </Button>
           </div>
+
+          {errorMessage && (
+            <div className="mx-auto mt-4 max-w-2xl border border-red-300 bg-red-50 p-4 text-left text-sm text-red-800">
+              <p className="font-semibold">Không gọi được model</p>
+              <p className="mt-1 break-words whitespace-pre-wrap">
+                {errorMessage}
+              </p>
+            </div>
+          )}
+
+          <p className="mx-auto mt-4 max-w-2xl text-center text-xs text-gray-500">
+            Models chạy trên API <strong>miễn phí</strong> của Groq và Google
+            Gemini — không cần thẻ tín dụng.
+          </p>
         </fieldset>
       </form>
       <div>
@@ -350,7 +382,11 @@ function Result({
       <Tabs value={selectedTab} onValueChange={onTabSelect}>
         <div className="relative flex items-center">
           <p className="absolute truncate text-center text-gray-900 lg:w-full">
-            {placeholder}
+            <span className="text-gray-500">{placeholder}: </span>
+            {app.model.shortLabel}
+            <span className="ml-1 text-xs text-gray-400">
+              ({app.model.provider === "groq" ? "Groq" : "Gemini"})
+            </span>
           </p>
           <TabsList className="relative ml-auto h-auto bg-white p-0">
             <TabsTrigger
