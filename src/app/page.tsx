@@ -15,6 +15,7 @@ export default function Home() {
     <ArenaClient
       models={pickAvailableModels(configured)}
       hasAnyProvider={configured.length > 0}
+      configuredProviders={configured}
     />
   );
 }
