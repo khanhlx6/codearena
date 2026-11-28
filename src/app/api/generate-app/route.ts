@@ -134,6 +134,12 @@ async function streamFromProvider({
       const detail = await readError(upstream);
       lastError = `${config.label} (${label}) lỗi ${upstream.status}: ${detail}`;
 
+      // Gợi ý hành động cụ thể theo mã lỗi, nêu rõ tên env cần sửa.
+      const hint = errorHint(upstream.status, detail, config.envPrefix, label);
+      if (hint) {
+        lastError = `${config.label}: ${hint} Chi tiết: ${detail}`;
+      }
+
       // Lỗi 400 kiểu "model không tồn tại" thì đổi key cũng vô ích → báo luôn.
       if (
         (upstream.status === 400 || upstream.status === 404) &&
@@ -175,6 +181,36 @@ async function streamFromProvider({
     lastError || "Tất cả API key trong pool đều đã hết hạn mức. Thử lại sau hoặc thêm key dự phòng.",
     502,
   );
+}
+
+/**
+ * Dịch mã lỗi HTTP của provider thành hướng dẫn cụ thể, luôn nêu tên env.
+ * Đây là phần giúp người dùng biết CHÍNH XÁC env nào cần xử lý.
+ */
+function errorHint(
+  status: number,
+  detail: string,
+  envPrefix: string,
+  keyLabel: string,
+): string | null {
+  const recharge = `Kiểm tra hạn mức/tài khoản của ${keyLabel} hoặc thêm key dự phòng ${envPrefix}1, ${envPrefix}2…`;
+
+  if (status === 401) {
+    return `Key ${keyLabel} không hợp lệ hoặc đã bị thu hồi. Tạo key mới rồi cập nhật env ${keyLabel} trên Vercel và Redeploy.`;
+  }
+  if (status === 402 || /billing_no_api_budget_configured|subscription/i.test(detail)) {
+    return `Tài khoản của ${keyLabel} chưa kích hoạt gói free/khoản tín dụng nào. Vào trang quản lý của provider bật gói miễn phí (Mistral: chọn plan "Experiment"), hoặc ${recharge.toLowerCase()}`;
+  }
+  if (status === 403 && /free tier is not available|billing/i.test(detail)) {
+    return `Google chặn free tier với project của ${keyLabel} — cần bật billing trong Google AI Studio, hoặc tạo key ở project mới rồi cập nhật ${keyLabel}.`;
+  }
+  if (status === 403) {
+    return `${keyLabel} không có quyền dùng model này (gói tài khoản không bao gồm). Đổi model bằng env *_MODEL_* hoặc nâng gói.`;
+  }
+  if (status === 429) {
+    return `${keyLabel} đã hết hạn mức miễn phí (429). ${recharge}.`;
+  }
+  return null;
 }
 
 export async function POST(request: Request) {

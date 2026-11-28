@@ -142,12 +142,12 @@ export const MODELS: ModelEntry[] = [
     logo: "qwen.png",
   },
   {
-    key: "qwen3-32b",
-    label: "Qwen3 32B",
-    shortLabel: "Qwen3 32B",
-    organization: "Qwen",
+    key: "gpt-oss-safeguard-20b",
+    label: "GPT-OSS Safeguard 20B",
+    shortLabel: "GPT-OSS Safeguard",
+    organization: "OpenAI",
     provider: "groq",
-    apiName: "qwen/qwen3-32b",
+    apiName: "openai/gpt-oss-safeguard-20b",
     logo: "qwen.png",
   },
   // ── Gemini ────────────────────────────────────────────────────────────────
@@ -170,6 +170,8 @@ export const MODELS: ModelEntry[] = [
     logo: "gemma.png",
   },
   // ── Mistral (Experiment plan) ─────────────────────────────────────────────
+  // Lưu ý: nếu key chưa kích hoạt gói free, MỌI model đều trả
+  // 402 billing_no_api_budget_configured. Kiểm tra: /api/ai-health?provider=mistral
   {
     key: "mistral-large",
     label: "Mistral Large",
@@ -222,6 +224,36 @@ export const MODELS: ModelEntry[] = [
     organization: "Particle AI",
     provider: "openrouter",
     apiName: "particle-ai/particle-1:free",
+    logo: "qwen.png",
+    optional: true,
+  },
+  {
+    key: "nemotron-3.5-lightning",
+    label: "Nemotron 3.5 Lightning (free)",
+    shortLabel: "Nemotron 3.5 Lightning",
+    organization: "NVIDIA",
+    provider: "openrouter",
+    apiName: "nvidia/nemotron-3.5-lightning:free",
+    logo: "nemotron.png",
+    optional: true,
+  },
+  {
+    key: "ernie-5.5-flash",
+    label: "ERNIE 5.5 Flash (free)",
+    shortLabel: "ERNIE 5.5 Flash",
+    organization: "Baidu",
+    provider: "openrouter",
+    apiName: "baidu/ernie-5.5-flash-preview:free",
+    logo: "qwen.png",
+    optional: true,
+  },
+  {
+    key: "flint-v1",
+    label: "Flint v1.0 (free, coding)",
+    shortLabel: "Flint v1.0",
+    organization: "Recursive",
+    provider: "openrouter",
+    apiName: "recursive/flint-v1.0:free",
     logo: "qwen.png",
     optional: true,
   },

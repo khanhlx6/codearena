@@ -29,7 +29,8 @@ import { ChatCompletionStream } from "@/lib/chat-completion-stream";
 import { z } from "zod";
 import saveBattle from "./actions";
 import { AI_PROVIDERS } from "@/lib/ai/providers";
-import type { Model } from "./models";
+import type { AiProvider, Model } from "./models";
+import { AI_PROVIDER_IDS } from "./models";
 
 type App = {
   clientId: string;
@@ -46,9 +47,11 @@ type App = {
 export default function ArenaClient({
   models,
   hasAnyProvider,
+  configuredProviders,
 }: {
   models: Model[];
   hasAnyProvider: boolean;
+  configuredProviders: AiProvider[];
 }) {
   const [status, setStatus] = useState<"idle" | "generating" | "complete">(
     "idle",
@@ -60,6 +63,11 @@ export default function ArenaClient({
   const [selectedTabA, setSelectedTabA] = useState("code");
   const [selectedTabB, setSelectedTabB] = useState("code");
   const [errorMessage, setErrorMessage] = useState<string>();
+
+  // Provider chưa có key → nhắc tên env cụ thể thay vì im lặng bỏ qua.
+  const missingProviders = AI_PROVIDER_IDS.filter(
+    (provider) => !configuredProviders.includes(provider),
+  );
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -317,11 +325,54 @@ export default function ArenaClient({
           )}
 
           {hasAnyProvider ? (
-            <p className="mx-auto mt-4 max-w-2xl text-center text-xs text-gray-500">
-              Models chạy trên API <strong>miễn phí</strong> của Groq, Google
-              Gemini, Mistral, OpenRouter và Cloudflare — không cần thẻ tín
-              dụng.
-            </p>
+            <div className="mx-auto mt-4 max-w-2xl">
+              <p className="text-center text-xs text-gray-500">
+                Models chạy trên API <strong>miễn phí</strong> — không cần thẻ
+                tín dụng.
+              </p>
+              <p className="mt-2 text-center text-xs text-gray-500">
+                Đang bật:{" "}
+                {configuredProviders
+                  .map((provider) => AI_PROVIDERS[provider].label)
+                  .join(", ")}
+              </p>
+              {missingProviders.length > 0 && (
+                <div className="mt-3 border border-amber-300 bg-amber-50 p-3 text-left text-xs text-amber-900">
+                  <p className="font-semibold">
+                    {missingProviders.length} provider chưa dùng được
+                  </p>
+                  <ul className="mt-1 list-disc pl-4">
+                    {missingProviders.map((provider) => (
+                      <li key={provider}>
+                        <strong>{AI_PROVIDERS[provider].label}</strong> — chưa
+                        có key hoạt động. Biến môi trường:{" "}
+                        <code>
+                          {AI_PROVIDERS[provider].envPrefix}
+                          {AI_PROVIDERS[provider].requiredEnv?.length
+                            ? `, ${AI_PROVIDERS[provider].requiredEnv!.join(", ")}`
+                            : ""}
+                        </code>
+                        . Lấy key miễn phí:{" "}
+                        <a
+                          className="underline"
+                          href={AI_PROVIDERS[provider].keyPageUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          {AI_PROVIDERS[provider].keyPageUrl}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="mt-2">
+                    Kiểm tra chi tiết từng model:{" "}
+                    <a className="underline" href="/api/ai-health">
+                      /api/ai-health
+                    </a>
+                  </p>
+                </div>
+              )}
+            </div>
           ) : (
             <div className="mx-auto mt-4 max-w-2xl border border-amber-300 bg-amber-50 p-4 text-left text-sm text-amber-900">
               <p className="font-semibold">Chưa cấu hình API key miễn phí nào</p>
