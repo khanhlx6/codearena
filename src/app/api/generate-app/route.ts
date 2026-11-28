@@ -1,22 +1,40 @@
 import dedent from "dedent";
 import Together from "together-ai";
 
-const options: ConstructorParameters<typeof Together>[0] = {};
-if (process.env.HELICONE_API_KEY && process.env.TOGETHER_API_KEY) {
-  options.apiKey = process.env.TOGETHER_API_KEY;
-  options.baseURL = "https://together.helicone.ai/v1";
-  options.defaultHeaders = {
-    "Helicone-Auth": `Bearer ${process.env.HELICONE_API_KEY}`,
-    "Helicone-Property-appname": "codearena",
-  };
-}
+let _together: Together | null = null;
 
-const together = new Together(options);
+// Lazily construct the client so that `next build` (module evaluation during
+// page-data collection) doesn't fail when TOGETHER_API_KEY isn't present yet.
+function getTogether(): Together {
+  if (_together) return _together;
+
+  const options: ConstructorParameters<typeof Together>[0] = {};
+  if (process.env.HELICONE_API_KEY && process.env.TOGETHER_API_KEY) {
+    options.apiKey = process.env.TOGETHER_API_KEY;
+    options.baseURL = "https://together.helicone.ai/v1";
+    options.defaultHeaders = {
+      "Helicone-Auth": `Bearer ${process.env.HELICONE_API_KEY}`,
+      "Helicone-Property-appname": "codearena",
+    };
+  }
+
+  _together = new Together(options);
+  return _together;
+}
 
 export async function POST(request: Request) {
   const { prompt, model } = await request.json();
 
+  if (!process.env.TOGETHER_API_KEY) {
+    return new Response(
+      "TOGETHER_API_KEY is not configured on this deployment. Add it in Vercel > Project > Settings > Environment Variables and redeploy.",
+      { status: 500 },
+    );
+  }
+
   try {
+    const together = getTogether();
+
     const res = await together.chat.completions.create({
       model,
       messages: [
