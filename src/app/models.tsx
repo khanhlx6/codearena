@@ -1,6 +1,8 @@
 import LlamaLogo from "@/public/models/llama.png";
 import QwenLogo from "@/public/models/qwen.png";
 import GemmaLogo from "@/public/models/gemma.png";
+import NemotronLogo from "@/public/models/nemotron.png";
+import MixtralLogo from "@/public/models/mixtral.png";
 import {
   AI_PROVIDER_IDS,
   AI_PROVIDERS,
@@ -14,6 +16,8 @@ const LOGOS: Record<string, typeof LlamaLogo> = {
   "llama.png": LlamaLogo,
   "qwen.png": QwenLogo,
   "gemma.png": GemmaLogo,
+  "nemotron.png": NemotronLogo,
+  "mixtral.png": MixtralLogo,
 };
 
 /**

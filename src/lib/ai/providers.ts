@@ -39,6 +39,13 @@ type ProviderConfig = {
   requiredEnv?: string[];
   /** Ghi chú ngắn hiển thị cho người vận hành. */
   note?: string;
+  /** Header bổ sung khi gọi provider (OpenRouter khuyến nghị Referer/Title). */
+  extraHeaders?: Record<string, string>;
+  /**
+   * true = gửi "max_completion_tokens" thay vì "max_tokens"
+   * (một số model reasoning mới chỉ nhận tên này).
+   */
+  usesMaxCompletionTokens?: boolean;
 };
 
 export const AI_PROVIDERS: Record<AiProvider, ProviderConfig> = {
@@ -67,6 +74,10 @@ export const AI_PROVIDERS: Record<AiProvider, ProviderConfig> = {
     envPrefix: "OPENROUTER_API_KEY",
     keyPageUrl: "https://openrouter.ai/keys",
     note: "Chỉ dùng model có hậu tố :free (50 request/ngày cho tài khoản chưa nạp tiền).",
+    extraHeaders: {
+      "HTTP-Referer": process.env.NEXT_PUBLIC_APP_URL || "https://codearena.vercel.app",
+      "X-Title": "CodeArena",
+    },
   },
   cloudflare: {
     label: "Cloudflare Workers AI",
@@ -180,26 +191,38 @@ export const MODELS: ModelEntry[] = [
     optional: true,
   },
   // ── OpenRouter (:free) ────────────────────────────────────────────────────
-  // Model :free xoay vòng thường xuyên — nếu 404, set env
-  // OPENROUTER_MODEL_LLAMA_4_MAVERICK=meta-llama/llama-4-maverick:free
+  // Danh sách model :free xoay vòng rất thường xuyên (Llama 4 Maverick và
+  // Llama 3.3 70B đã bị bỏ khỏi free tier 11/2026). Kiểm tra danh sách hiện
+  // tại: https://openrouter.ai/models?max_price=0
+  // Nếu model 404, set env OPENROUTER_MODEL_<KEY> sang model free khác.
   {
-    key: "llama-4-maverick",
-    label: "Llama 4 Maverick (free)",
-    shortLabel: "Llama 4 Maverick",
-    organization: "Meta",
+    key: "nemotron-3-ultra",
+    label: "Nemotron 3 Ultra (free)",
+    shortLabel: "Nemotron 3 Ultra",
+    organization: "NVIDIA",
     provider: "openrouter",
-    apiName: "meta-llama/llama-4-maverick:free",
-    logo: "llama.png",
+    apiName: "nvidia/nemotron-3-ultra-550b-a55b:free",
+    logo: "nemotron.png",
     optional: true,
   },
   {
-    key: "llama-3.3-70b",
-    label: "Llama 3.3 70B (free)",
-    shortLabel: "Llama 3.3 70B",
-    organization: "Meta",
+    key: "gemma-4-31b",
+    label: "Gemma 4 31B (free)",
+    shortLabel: "Gemma 4 31B",
+    organization: "Google",
     provider: "openrouter",
-    apiName: "meta-llama/llama-3.3-70b-instruct:free",
-    logo: "llama.png",
+    apiName: "google/gemma-4-31b-it:free",
+    logo: "gemma.png",
+    optional: true,
+  },
+  {
+    key: "particle-1",
+    label: "Particle-1 (free, coding)",
+    shortLabel: "Particle-1",
+    organization: "Particle AI",
+    provider: "openrouter",
+    apiName: "particle-ai/particle-1:free",
+    logo: "qwen.png",
     optional: true,
   },
   // ── Cloudflare Workers AI ─────────────────────────────────────────────────

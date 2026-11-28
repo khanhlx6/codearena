@@ -102,6 +102,7 @@ async function streamFromProvider({
         headers: {
           "content-type": "application/json",
           authorization: `Bearer ${key}`,
+          ...(config.extraHeaders ?? {}),
         },
         body: JSON.stringify({
           model: modelName,
@@ -114,7 +115,10 @@ async function streamFromProvider({
           ],
           temperature: 0.2,
           stream: true,
-          max_tokens: 6000,
+          // Một số model mới (reasoning) chỉ nhận max_completion_tokens.
+          ...(config.usesMaxCompletionTokens
+            ? { max_completion_tokens: 6000 }
+            : { max_tokens: 6000 }),
         }),
         // Không cache, luôn gọi provider tươi.
         cache: "no-store",
