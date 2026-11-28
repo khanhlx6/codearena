@@ -9,7 +9,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { models } from "../models";
+import { pickAvailableModels } from "../models";
+import { configuredProviders } from "@/lib/ai/providers";
 import Image from "next/image";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -32,6 +33,9 @@ function playgroundUrl(modelKey: string) {
       return `https://console.groq.com/playground?model=${encodeURIComponent(model?.apiName ?? "")}`;
   }
 }
+
+// Server component: biết provider nào đã có key để chỉ hiện model khả dụng.
+const models = pickAvailableModels(configuredProviders());
 
 export default async function Page() {
   const [{ totalUsers }] = await db

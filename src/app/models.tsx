@@ -35,16 +35,25 @@ const allModels: Model[] = MODELS.map((model) => ({
 }));
 
 /**
- * Model đưa ra UI: bỏ model "optional" của provider chưa có key, để người dùng
- * không bấm Code Battle rồi nhận lỗi. Nếu chưa cấu hình provider nào thì vẫn
- * trả về danh sách gốc (trang sẽ hiện hướng dẫn thay vì im lặng).
+ * TẤT CẢ model (kể cả provider chưa cấu hình key).
+ *
+ * Lưu ý quan trọng: đây là module được dùng trong client component, nên
+ * `process.env.GROQ_API_KEY` (server-only) sẽ là `undefined` ở browser. Vì vậy
+ * việc lọc theo key đã cấu hình PHẢI làm ở server (page.tsx là server
+ * component) rồi truyền danh sách xuống client — xem `pickAvailableModels`.
  */
-export const models: Model[] = (() => {
+export const allModelsList: Model[] = allModels;
+
+/**
+ * Lọc model theo danh sách provider đã cấu hình key. Hàm thuần (không đọc
+ * env) nên gọi được ở server component.
+ */
+export function pickAvailableModels(configured: AiProvider[]): Model[] {
   const available = allModels.filter(
-    (model) => !model.optional || isProviderConfigured(model.provider),
+    (model) => !model.optional || configured.includes(model.provider),
   );
   return available.length > 0 ? available : allModels;
-})();
+}
 
 export const hasAnyProvider = AI_PROVIDER_IDS.some(isProviderConfigured);
 
