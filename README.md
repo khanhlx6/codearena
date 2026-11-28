@@ -36,6 +36,14 @@ CLOUDFLARE_API_KEY (+ CLOUDFLARE_ACCOUNT_ID bắt buộc)
 | Google Gemini | free tier, 1M context | https://aistudio.google.com/apikey |
 | Mistral AI | plan "Experiment", ~1B token/tháng | https://console.mistral.ai/api-keys |
 | OpenRouter | model `:free`, 50 req/ngày | https://openrouter.ai/keys |
+
+### Kiểm tra key đang chạy
+```
+GET /api/ai-health              # kiểm tra tất cả provider đã cấu hình
+GET /api/ai-health?provider=groq
+```
+Trả về JSON: provider nào có key, số key trong pool, model đang dùng, HTTP status
+và message lỗi (không bao giờ trả giá trị key). Dùng khi nghi một key hết hạn mức.
 | Cloudflare Workers AI | 10.000 neurons/ngày | https://dash.cloudflare.com/profile/api-tokens |
 
 Đã cân nhắc và **loại** (11/2026): GitHub Models (khai tử 30/7/2026), Cerebras
@@ -48,7 +56,7 @@ Cơ chế: `src/lib/ai/api-key-pool.ts` (dò key tăng dần, nhớ key đang ch
 - Model của provider chưa có key sẽ **tự ẩn khỏi UI** (tránh bấm rồi lỗi).
 - Provider đổi/xoá model? Không cần sửa code — set env override:
   `GROQ_MODEL_GPT_OSS_120B=...`, `MISTRAL_MODEL_CODESTRAL=...`,
-  `OPENROUTER_MODEL_LLAMA_4_MAVERICK=...`, `CLOUDFLARE_MODEL_CF_GPT_OSS_120B=...`
+  `OPENROUTER_MODEL_NEMOTRON_3_ULTRA=...`, `CLOUDFLARE_MODEL_CF_GPT_OSS_120B=...`
 - Danh sách model hiển thị trên UI nằm trong `MODELS` (`src/lib/ai/providers.ts`).
 
 ## Cloning & running
