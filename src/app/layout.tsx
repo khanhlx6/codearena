@@ -24,9 +24,11 @@ const plusJakartaSans = Plus_Jakarta_Sans({
 const title = "CodeArena – Which LLM codes best?";
 const description =
   "Watch AI models compete in real-time & vote on the best one";
-const url = "https://llmcodearena.com/";
-const ogimage = "https://llmcodearena.com/og-image.png";
-const sitename = "llmcodearena.com";
+const siteDomain =
+  process.env.NEXT_PUBLIC_PLAUSIBLE_DOMAIN || "llmcodearena.com";
+const url = `https://${siteDomain}/`;
+const ogimage = `https://${siteDomain}/og-image.png`;
+const sitename = siteDomain;
 
 export const metadata: Metadata = {
   metadataBase: new URL(url),
