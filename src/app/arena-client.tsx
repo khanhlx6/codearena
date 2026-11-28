@@ -32,6 +32,22 @@ import { AI_PROVIDERS } from "@/lib/ai/providers";
 import type { AiProvider, Model } from "./models";
 import { AI_PROVIDER_IDS } from "./models";
 
+type HealthModel = {
+  provider: AiProvider;
+  modelKey: string;
+  apiName: string;
+  overrideEnv: string;
+  ok: boolean;
+  status?: number;
+  detail?: string;
+};
+
+type HealthReport = {
+  checkedAt: string;
+  summary: { models: number; ok: number; failed: number; providers: number };
+  models: HealthModel[];
+};
+
 type App = {
   clientId: string;
   model: Model;
@@ -68,6 +84,26 @@ export default function ArenaClient({
   const missingProviders = AI_PROVIDER_IDS.filter(
     (provider) => !configuredProviders.includes(provider),
   );
+
+  // Trạng thái thật của từng model, chỉ lấy khi người dùng bấm kiểm tra —
+  // tự động gọi mỗi lần tải trang sẽ đốt hạn mức miễn phí của provider.
+  const [health, setHealth] = useState<HealthReport | null>(null);
+  const [healthError, setHealthError] = useState<string>();
+  const [checking, setChecking] = useState(false);
+
+  async function checkHealth() {
+    setChecking(true);
+    setHealthError(undefined);
+    try {
+      const res = await fetch("/api/ai-health", { cache: "no-store" });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      setHealth((await res.json()) as HealthReport);
+    } catch (error) {
+      setHealthError(error instanceof Error ? error.message : "lỗi mạng");
+    } finally {
+      setChecking(false);
+    }
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -339,7 +375,7 @@ export default function ArenaClient({
               {missingProviders.length > 0 && (
                 <div className="mt-3 border border-amber-300 bg-amber-50 p-3 text-left text-xs text-amber-900">
                   <p className="font-semibold">
-                    {missingProviders.length} provider chưa dùng được
+                    {missingProviders.length} provider chưa có key
                   </p>
                   <ul className="mt-1 list-disc pl-4">
                     {missingProviders.map((provider) => (
@@ -364,12 +400,46 @@ export default function ArenaClient({
                       </li>
                     ))}
                   </ul>
-                  <p className="mt-2">
-                    Kiểm tra chi tiết từng model:{" "}
-                    <a className="underline" href="/api/ai-health">
-                      /api/ai-health
-                    </a>
+                </div>
+              )}
+
+              <div className="mt-3 text-center">
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="h-auto py-1.5 text-xs"
+                  disabled={checking}
+                  onClick={checkHealth}
+                >
+                  {checking ? "Đang kiểm tra…" : "Kiểm tra kết nối model"}
+                </Button>
+              </div>
+
+              {healthError && (
+                <p className="mt-2 text-center text-xs text-red-700">
+                  Không kiểm tra được: {healthError}
+                </p>
+              )}
+
+              {health && (
+                <div className="mt-3 border border-gray-300 bg-gray-50 p-3 text-left text-xs">
+                  <p className="font-semibold">
+                    {health.summary.ok}/{health.summary.models} model hoạt động
+                    (lúc{" "}
+                    {new Date(health.checkedAt).toLocaleTimeString("vi-VN")})
                   </p>
+                  <ul className="mt-1 space-y-0.5">
+                    {health.models.map((model) => (
+                      <li key={`${model.provider}-${model.modelKey}`}>
+                        {model.ok ? "✅" : "❌"} {model.apiName}{" "}
+                        <span className="text-gray-500">
+                          ({AI_PROVIDERS[model.provider].label})
+                        </span>
+                        {!model.ok &&
+                          ` — ${model.status ? `HTTP ${model.status}. ` : ""}Sửa env ${model.overrideEnv} hoặc kiểm tra key.`}
+                      </li>
+                    ))}
+                  </ul>
                 </div>
               )}
             </div>
