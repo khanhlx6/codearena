@@ -258,11 +258,15 @@ export function getModel(key: string): ModelEntry | undefined {
  *   MISTRAL_MODEL_CODESTRAL, OPENROUTER_MODEL_LLAMA_4_MAVERICK, ...
  */
 export function resolveModelApiName(model: ModelEntry): string {
-  const envKey = `${envPrefixStem(model.provider)}_MODEL_${model.key
-    .toUpperCase()
-    .replace(/-/g, "_")}`;
-  const override = process.env[envKey]?.trim();
+  const override = process.env[modelOverrideEnvName(model)]?.trim();
   return override || model.apiName;
+}
+
+/** Tên env var có thể override model, vd: `GROQ_MODEL_GPT_OSS_120B`. */
+export function modelOverrideEnvName(model: ModelEntry): string {
+  return `${envPrefixStem(model.provider)}_MODEL_${model.key
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, "_")}`;
 }
 
 function envPrefixStem(provider: AiProvider): string {
